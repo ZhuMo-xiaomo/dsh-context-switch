@@ -1,0 +1,100 @@
+# ============================================================================
+# dsh-context-switch —— DSH bundle patch
+# ============================================================================
+# **换模型不丢进度**：把「正在做 / 未做完 / 已做完 / 上次聊到哪」做成一张卡，
+# 跟着上下文走。切过去，模型自己就知道接着干什么。人格不动。
+#
+# 挂载声明：DSH 启动时把本插件插进 profile 的配置树。
+#
+# 安装（本地开发，link 到源码目录）：
+#   dsh plugin --profile desktop add "link:<解压路径>/dsh-context-switch"
+# 然后在 ~/.dsh/profiles/desktop/package.json 的 dsh.profile.bundles 里
+# 加上 "dsh-context-switch"，重启 DSH 生效。
+#
+# 入口只有一个：输入框下面那排工具栏里的一个圆按钮（`+` 的右边）。
+#   2026-11-27 之前它浮在右下角，之后挪进了输入框工具栏——因为「要切上下文」的
+#   时候人正看着输入框，按钮在那儿才顺手。
+#   定位靠语义特征（+ 的 aria-label / contenteditable），不靠 class：
+#   DSH 的类名是构建期 hash，升版就变。
+# 注入走两条路：`webserver/index-inject`（结构化行，主路）+ `tapIndex`（raw tap，兜底）。
+# 挂上后页面会带 `<html data-dcs-mounted="1">`——排查「按钮不见了」先看这个属性：
+#   data-dcs-mounted="1"    挂上了，问题在视觉层（被遮挡/看不见）
+#   data-dcs-mounted="error" 脚本抛错，页面左上角有红条 #dcs-err
+#   属性不存在               脚本没加载，问题在注入这一环
+# 再看按钮自己的 `data-dcs-place`：
+#   composer  正常，住进输入框工具栏了
+#   floating  降级，没找到输入框（DSH 改版了），退回右下角浮窗，功能仍可用
+# ⚠️ `name:` 必须与安装后的包名完全一致。
+# ============================================================================
+
+- insert:
+    - id: dsh-context-switch
+      name: dsh-context-switch
+      config:
+        enabled: true
+        # 上下文根目录。每个子目录 = 一套上下文，内含（都可选）：
+        #   NOW.md    今天在干什么
+        #   TODO.md   手头悬着的活
+        #   index.md  目录
+        #   RULES.md  硬约束
+        #   WHEN.md   什么时候自动用它（见下面的「自动挡」）
+        # ⚠️ 人格（SOUL）不归本插件管，这里不放、也不读。
+        contextDir: '~/.dsh/contexts'
+        # 当前激活的上下文（对应 contextDir 下的子目录名）。
+        # 留空 = 不注入任何东西，系统提示一个字都不多。
+        active: ''
+        # 注入位置排序。默认在记忆插件（-200）之前。
+        order: -300
+        # 四层合计的字符预算；超了按 RULES→INDEX→TODO→NOW 砍。
+        maxChars: 6000
+        # 中途切换是否立即生效。
+        # true  = 下一轮 prompt 就变（更灵活）
+        # false = 只影响新建会话（会话中途不变脸）
+        applyToActiveSession: true
+
+        # 「固定当前」写回哪个配置文件。不给就只能切、不能存。
+        # 指向本 profile 的 cordis.patch.yml，写回前会自动生成 .bak-before-switch
+        # profilePatch: 'C:/Users/you/.dsh/profiles/desktop/cordis.patch.yml'
+
+        # ── 进度卡（本插件的核心）──────────────────────────────
+        # NOW.md 支持四个二级标题：正在做 / 未做完 / 已做完 / 黑板
+        # 面板里能看到全的；下面这几项控制进 prompt 的部分
+        injectNowCard: true
+        nowCardMaxChars: 1200
+
+        # 新会话第一轮，把「上次会话的结尾」也塞进 prompt。
+        # 这是「换模型不丢进度」的关键：AI 自己知道上次做到哪，不用人复述。
+        # 只在 events.length===0 时注入一次，之后自动停。
+        injectTailInFreshSession: true
+
+        # 面板最下面接「上个会话的尾巴」：取几条消息（0 = 关掉；prompt 里只用最后一进一出）
+        tailMessages: 6
+        # 尾读会话文件的字节上限（多帧 zstd，只读尾部，别全解）
+        sessionTailMaxBytes: 262144
+        # 工作目录，用来找 ~/.dsh/sessions/<转义目录>/；留空 = process.cwd()
+        workspaceCwd: ''
+
+        # ── 自动挡（第三期）────────────────────────────────────
+        # 让上下文按时间段自己换，不用手点。
+        #
+        # 每套上下文目录里放一个 WHEN.md 声明「什么时候用我」：
+        #
+        #   # WHEN — 什么时候用我
+        #
+        #   ## 时段
+        #   22:00-06:00
+        #
+        # 认多个时段（逗号或换行分隔）和跨午夜（22:00-06:00 表示到次日 6 点）。
+        # 没有 WHEN.md 的那套不参与自动挡，只靠手点。
+        autoSwitch: true
+        # 多久检查一次（毫秒，最小 5000）。切换不用秒级精度，60 秒足够了。
+        autoSwitchIntervalMs: 60000
+        #
+        # 优先级规则（重要）：
+        #   config（启动从本文件读的） → auto（时间表切的） → manual（你在面板点的）
+        #
+        # 你在面板上亲手点过之后，自动挡就闭嘴了，直到你点「恢复自动」。
+        # 不然刚切过去、下一分钟又被切回来，这种插件没人用得下去。
+        #
+        # 当前时刻没有任何一套命中时段时：保持现状，不乱切。
+        # 这一条是刻意的 —— 只给夜间那套写了时段的话，白天就该留在原地。
