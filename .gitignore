@@ -11,3 +11,7 @@ Thumbs.db
 # 个人上下文：只保留示例，别人机器上的上下文不进仓库
 contexts/*
 !contexts/example/
+# 备份文件（改代码前留的，不进仓库）
+*.bak
+*.bak-*
+*.bak.*

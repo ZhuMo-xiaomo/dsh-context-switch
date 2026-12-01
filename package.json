@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-switch",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Switch DSH models or sessions without losing your place. A live progress card rides along; persona untouched.",
   "keywords": [
     "dsh",
@@ -24,6 +24,7 @@
     "contexts",
     "cordis.patch.yml",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
