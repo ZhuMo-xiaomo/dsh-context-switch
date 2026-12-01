@@ -1,0 +1,22 @@
+# 备份文件绝不进 npm 包。
+# package.json 的 files 是白名单（["lib", ...]），它会把这个目录**整个**带上；
+# .gitignore 只管 git，管不到 npm。2026-12-01 差点把 45KB 的
+# index.js.bak-* 一起发出去 —— 靠 dry-run 才看出来。
+*.bak
+*.bak-*
+*.bak.*
+*.orig
+*.rej
+
+# 测试与开发用的东西（npm 包只需要能跑的部分）
+tests/
+.verify/
+node_modules/
+*.log
+*.tgz
+.DS_Store
+Thumbs.db
+
+# 注意：不要在这里写 `contexts/*` —— 它会连 contexts/example/ 的内容一起排掉，
+# 而那份示例是给用户照着建自己上下文的。仓库里 contexts/ 下本来只有 example，
+# 由 package.json 的 files 白名单兜底就够了。
