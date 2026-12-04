@@ -9,7 +9,8 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { cwdToSessionDirName, parseNow, readNowCard } from '../lib/now-card.mjs'
+import { zstdCompressSync } from 'node:zlib'
+import { cwdToSessionDirName, parseNow, readNowCard, readLastSessionTail } from '../lib/now-card.mjs'
 
 function makeRoot() {
   return mkdtempSync(join(tmpdir(), 'dcs-nowcard-'))
@@ -118,4 +119,99 @@ test('readNowCard：上下文不存在 → null，不抛', () => {
 
 test('readNowCard：目录都不存在 → null，不抛', () => {
   assert.equal(readNowCard(join(tmpdir(), 'dcs-nowhere-' + Date.now()), 'x'), null)
+})
+
+// ── readLastSessionTail：尾读多帧 zstd ────────────────────
+//
+// 会话文件 `session.v4.jsonl.zstd` 是**多帧追加写**的，读的时候只该读尾部
+// 最后 maxBytes 字节（`readTailLines` 用 openSync + readSync 定位到 start），
+// 再从第一个完整帧头开始解。
+//
+// 2026-12-02 修的那个洞：`readTailLines` 原来是 `readFileSync(file)` ——
+// 不带范围参数 = **整个文件全读**，然后才 subarray 截尾。本模块头注释和 README
+// 都写「只读尾部几十 KB」，代码却在 50 MB 的会话上照读不误。
+//
+// 下面三条钉的是**尾读行为正确**（读得到最后几条、maxBytes 边界不炸）。
+// 真省内存靠 `readSync(fd, buf, 0, want, start)` 那一行——测试量不出来，靠评审看。
+
+function frameOf(obj) {
+  return zstdCompressSync(Buffer.from(JSON.stringify(obj) + '\n', 'utf8'))
+}
+
+function makeSession(dshHome, cwd, sid, events) {
+  const dir = join(dshHome, 'sessions', cwdToSessionDirName(cwd), sid)
+  mkdirSync(dir, { recursive: true })
+  const f = join(dir, 'session.v4.jsonl.zstd')
+  writeFileSync(f, Buffer.concat(events.map(frameOf)))
+  return f
+}
+
+/** 造一条对话消息事件（`pickMessage` 认 type + data.role + data.text 这个形状） */
+const msg = (role, text) => ({ type: role, data: { role, text } })
+
+test('readLastSessionTail：多帧会话能读出全部消息', () => {
+  const root = makeRoot()
+  try {
+    makeSession(root, 'E:/proj', 'sess-1', [
+      msg('user', '第一条'),
+      msg('assistant', '第二条'),
+      msg('user', '第三条'),
+    ])
+    const r = readLastSessionTail({
+      cwd: 'E:/proj',
+      dshHome: root,
+      limit: 10,
+      activeWindowMs: 0, // 关掉「90 秒内动过就跳过」——测试文件是刚写的
+    })
+    assert.equal(r.error, null)
+    assert.deepEqual(
+      r.messages.map((m) => m.text),
+      ['第一条', '第二条', '第三条'],
+    )
+  } finally {
+    clean(root)
+  }
+})
+
+test('readLastSessionTail：maxBytes 只够尾部时，前面的帧拿不到（证明从尾开始读）', () => {
+  const root = makeRoot()
+  try {
+    // 200 帧，每帧几十字节；maxBytes 只给 300 → 装不下全部
+    const events = []
+    for (let i = 0; i < 200; i++) events.push(msg(i % 2 ? 'assistant' : 'user', `第 ${i} 条`))
+    makeSession(root, 'E:/proj', 'sess-2', events)
+
+    const r = readLastSessionTail({
+      cwd: 'E:/proj',
+      dshHome: root,
+      limit: 1000,
+      maxBytes: 300,
+      activeWindowMs: 0,
+    })
+    assert.equal(r.error, null)
+    assert.ok(r.messages.length > 0, '尾部总该读到几条')
+    assert.ok(r.messages.length < 200, `只该读到尾部一小段，实际拿到 ${r.messages.length} 条`)
+    // 最后一条一定在里面 —— 尾读的定义就是「最后那几条肯定读得到」
+    assert.equal(r.messages[r.messages.length - 1].text, '第 199 条')
+  } finally {
+    clean(root)
+  }
+})
+
+test('readLastSessionTail：maxBytes 小到装不下帧头 → 空结果，不抛', () => {
+  const root = makeRoot()
+  try {
+    makeSession(root, 'E:/proj', 'sess-3', [msg('user', '你好')])
+    const r = readLastSessionTail({
+      cwd: 'E:/proj',
+      dshHome: root,
+      maxBytes: 1, // 连 zstd 魔数都装不下
+      activeWindowMs: 0,
+    })
+    // 不炸是第一位的；结果空着也算对（调用方拿到 messages: [] 就什么都不显示）
+    assert.deepEqual(r.messages, [])
+    assert.ok(r.error === null || typeof r.error === 'string')
+  } finally {
+    clean(root)
+  }
 })

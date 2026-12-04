@@ -120,8 +120,8 @@ AI：（看到进度卡）接着改 dsh-context-switch 的错误处理？
 | `active` | `''` | 当前激活的名字；空 = 不注入。**⚠️ 只是初值**——自动挡开着时，启动第一拍就被时段覆盖，见下 |
 | `lockActive` | `false` | **跨重启锁**：`true` → 启动就把 `active` 锁死、自动挡闭嘴。面板「固定当前」会自动写它 |
 | `order` | `-300` | 注入顺序（数字越小越靠前） |
-| `maxChars` | `6000` | 四层合计上限；超了从 RULES 往外砍。**面板里能当场调**（范围 256–20000） |
-| `applyToActiveSession` | `true` | 只对激活中的会话生效 |
+| `maxChars` | `6000` | 四层合计上限；超了从 RULES 往外砍。**面板里能当场调**（范围 256–20000）；**配置文件里填超范围也会被钳回这个区间**（不只是面板才管） |
+| `applyToActiveSession` | `true` | ⚠️ **名字和语义是反的**：`true` = **不限制**，所有会话都注入；`false` = 只在**没有历史的新会话**注入。想「只在开新会话时注入」要填 **`false`** |
 | `profilePatch` | `''` | 「固定当前」写回的 yml 路径；不给则只能切、不能存 |
 | `injectNowCard` | `true` | 往 prompt 里塞进度卡摘要 |
 | `nowCardMaxChars` | `1200` | 上面那段摘要的字符上限 |
@@ -129,7 +129,7 @@ AI：（看到进度卡）接着改 dsh-context-switch 的错误处理？
 | `tailMessages` | `6` | 面板里列几条尾巴；设 0 关掉 |
 | `sessionTailMaxBytes` | `262144` | 尾读会话文件的字节上限 |
 | `workspaceCwd` | `''` | 工作目录，用来找会话历史；空 = `process.cwd()` |
-| `autoSwitch` | `false` | 打开自动挡（见下） |
+| `autoSwitch` | **`true`** | 打开自动挡（见下）。**不写就是开**——想退回纯手动要显式填 `false` |
 | `autoSwitchIntervalMs` | `60000` | 多久检查一次，最小 5000 |
 
 ## 自动挡：到点自己换

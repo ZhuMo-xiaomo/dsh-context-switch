@@ -6,6 +6,55 @@
 
 ---
 
+## [1.2.2] — 2026-12-02
+
+### Fixed
+
+**`readTailLines` 号称「尾读」，实际把整个会话文件全读进内存。**
+
+`now-card.mjs` 的模块头注释和 README 都写「只读尾部几十 KB」「全量解 12 MB 是浪费，而且会卡死主进程」，
+但代码是：
+
+```js
+const buf = (() => {
+  const fd = readFileSync(file) // 小文件直接全读更简单；大文件才需要尾读
+  return fd
+})()
+```
+
+`readFileSync(file)` 不带范围参数 = **整个文件读进内存**，`maxBytes` 只影响后面的 `subarray`。
+`~/.dsh/sessions` 里有 50 MB 的会话文件，一次 `/api/now` 就可能把它整个读进来。
+
+改成 `openSync` + `readSync(fd, buf, 0, want, start)` 只读尾部那一段，`closeSync` 兜在 `finally`。
+
+### Changed
+
+**`maxChars` 在配置文件层也钳到 256–20000。**
+
+之前只有面板入口（`clampMaxChars()`）钳上限；直接写 `cordis.patch.yml` 的 `maxChars: 999999`
+会被 `resolveConfig()` 照单全收（那里只有 `Math.max(256, …)` 一道下限），prompt 直接撑爆、模型报超长。
+
+### Docs
+
+审计时发现三处「文档写了、代码没做」，全部对齐到代码实际行为：
+
+| 项 | 文档原来写的 | 代码实际 |
+|---|---|---|
+| `autoSwitch` | 默认 `false` | 默认 **`true`**（不写就是开） |
+| `applyToActiveSession` | 「只对激活中的会话生效」 | `true` = **不限制**；`false` = 只在无历史会话注入 |
+| `maxChars` | 范围 256–20000（没说配置层管不管） | 现在配置层也钳 |
+
+`applyToActiveSession` 的语义和名字是反的——**只补注释、不改行为**（改成名副其实会翻掉现有配置的语义，另议）。
+
+### Tests
+
+78 → **84 条**，新增 6 条：
+
+- `resolveConfig` 上下限钳制 3 条（超上限 → 20000 / 低于下限 → 256 / 区间内原样含边界）
+- `readLastSessionTail` 尾读 3 条（多帧全读 / `maxBytes` 只够尾部时前面拿不到 / `maxBytes` 装不下帧头时空结果不炸）
+
+---
+
 ## [1.2.1] — 2026-12-01
 
 ### Fixed
