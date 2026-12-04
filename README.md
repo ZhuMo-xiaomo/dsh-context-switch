@@ -10,6 +10,8 @@ DSH 换个模型，或者第二天接着聊，AI 就得从头解释一遍「我�
 
 > **English:** Keeps a progress card (doing / todo / done / last session tail) in the system prompt, so a new model or session continues where the last one stopped. Persona untouched.
 
+> **这是 fork 副本**：相对上游 v1.2.2 的改动（端点 CSRF 闸、独立 DSH_HOME、计数/预算的小修、轮询降频）见 [PATCHES.md](PATCHES.md)。上游源码未改动。
+
 ---
 
 ## 安装
@@ -128,7 +130,8 @@ AI：（看到进度卡）接着改 dsh-context-switch 的错误处理？
 | `injectTailInFreshSession` | `true` | **新会话第一轮注入「上次会话的结尾」** |
 | `tailMessages` | `6` | 面板里列几条尾巴；设 0 关掉 |
 | `sessionTailMaxBytes` | `262144` | 尾读会话文件的字节上限 |
-| `workspaceCwd` | `''` | 工作目录，用来找会话历史；空 = `process.cwd()` |
+| `workspaceCwd` | `''` | 工作目录，用来找会话历史；空 = `process.cwd()`（Web 场景通常命中不了，建议显式填） |
+| `dshHome` | `''` | 找 `sessions/` 用的 DSH home；空 = `$DSH_HOME`，再退 `~/.dsh` |
 | `autoSwitch` | **`true`** | 打开自动挡（见下）。**不写就是开**——想退回纯手动要显式填 `false` |
 | `autoSwitchIntervalMs` | `60000` | 多久检查一次，最小 5000 |
 

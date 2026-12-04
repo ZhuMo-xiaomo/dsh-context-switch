@@ -6,6 +6,34 @@
 
 ---
 
+## [1.2.3] — 2026-12-04
+
+### Security
+
+**写端点没有围栏，任意网页可跨站触发切换。**
+
+`/api/switch`、`/api/budget` 走 `webServer.register` 的 exact 路由，不经过 DSH `/api` 的 token 围栏：
+实测核心端点不带 token 回 401，这两条回 200。浏览器里任意页面都能用 `text/plain` 的简单 POST
+切上下文，带 `persist: true` 还能改写 profile 的 `cordis.patch.yml`。
+
+两个写端点现在先过 `mutatingRequestOk()`：`Origin` 必须与 `Host` 同源（`Origin: null` 拒绝），
+`Content-Type` 必须是 `application/json`。不带 `Origin` 的本机进程（curl 等）仍放行——
+同一用户权限，挡不住也不假装挡得住。详见 [PATCHES.md](PATCHES.md)。
+
+### Fixed
+
+- `dshHome` 原来写死 `homedir()/.dsh`，设置 `$DSH_HOME` 的镜像/独立 profile 读不到真实会话；改认 `$DSH_HOME`
+- `clamped` 误报：预算没被钳也报「已钳」
+- 切换计数只在 persist 成功后 +1（原来失败也算）
+- 轮询从 5s 降到 12s，且只在打开面板时拉 tail
+- 清掉 `parseNow` 死代码
+
+### Tests
+
+新增 `tests/auth.test.mjs`（11 条）与 `tests/dsh-home.test.mjs`；合计 97 条全过。
+
+---
+
 ## [1.2.2] — 2026-12-02
 
 ### Fixed
