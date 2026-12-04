@@ -1,51 +1,55 @@
-{
-  "name": "dsh-context-switch",
-  "version": "1.2.3",
-  "description": "Switch DSH models or sessions without losing your place. A live progress card rides along; persona untouched.",
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "deepseek-harness",
-    "context",
-    "system-prompt",
-    "cordis"
-  ],
-  "type": "module",
-  "main": "lib/index.js",
-  "scripts": {
-    "test": "node --test"
-  },
-  "exports": {
-    ".": "./lib/index.js",
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "lib",
-    "contexts",
-    "cordis.patch.yml",
-    "README.md",
-    "CHANGELOG.md",
-    "LICENSE"
-  ],
-  "engines": {
-    "node": ">=20"
-  },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    }
-  },
-  "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ZhuMo-xiaomo/dsh-context-switch.git"
-  },
-  "homepage": "https://github.com/ZhuMo-xiaomo/dsh-context-switch#readme",
-  "bugs": {
-    "url": "https://github.com/ZhuMo-xiaomo/dsh-context-switch/issues"
-  },
-  "author": "ZhuMo-xiaomo",
-  "license": "MIT"
+﻿{
+    "name":  "dsh-context-switch",
+    "version":  "1.2.4",
+    "description":  "Switch DSH models or sessions without losing your place. A live progress card rides along; persona untouched.",
+    "keywords":  [
+                     "dsh",
+                     "dsh-plugin",
+                     "deepseek-harness",
+                     "context",
+                     "system-prompt",
+                     "cordis"
+                 ],
+    "type":  "module",
+    "main":  "lib/index.js",
+    "scripts":  {
+                    "test":  "node --test"
+                },
+    "exports":  {
+                    ".":  "./lib/index.js",
+                    "./package.json":  "./package.json",
+                    "./locale/*.json":  "./locale/*.json",
+                    "./icon":  "./icon.svg"
+                },
+    "files":  [
+                  "lib",
+                  "contexts",
+                  "cordis.patch.yml",
+                  "locale/*.json",
+                  "icon.svg",
+                  "README.md",
+                  "CHANGELOG.md",
+                  "LICENSE"
+              ],
+    "engines":  {
+                    "node":  "\u003e=20"
+                },
+    "dsh":  {
+                "bundle":  {
+                               "patch":  "./cordis.patch.yml"
+                           }
+            },
+    "peerDependencies":  {
+                             "@deepseek-ai/cordis":  "^4.0.1"
+                         },
+    "repository":  {
+                       "type":  "git",
+                       "url":  "git+https://github.com/ZhuMo-xiaomo/dsh-context-switch.git"
+                   },
+    "homepage":  "https://github.com/ZhuMo-xiaomo/dsh-context-switch#readme",
+    "bugs":  {
+                 "url":  "https://github.com/ZhuMo-xiaomo/dsh-context-switch/issues"
+             },
+    "author":  "ZhuMo-xiaomo",
+    "license":  "MIT"
 }

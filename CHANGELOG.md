@@ -6,6 +6,15 @@
 
 ---
 
+## [1.2.4] — 2026-12-04
+
+### Added
+
+补显示元数据：`locale/zh.json`（标题「上下文切换」）、`locale/en.json`、`icon.svg`（36×36，两张错位卡+回环箭头）。
+`package.json` 的 `exports` 加 `./locale/*.json`、`./icon`，`files` 同步。
+
+原来没有这些，插件页只能回退成包名，容易让人以为「没装上」。
+
 ## [1.2.3] — 2026-12-04
 
 ### Security
