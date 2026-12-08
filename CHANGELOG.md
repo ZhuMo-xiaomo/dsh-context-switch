@@ -6,6 +6,22 @@
 
 ---
 
+## [1.3.0] — 2026-12-08
+
+### Added
+
+**静默注入**：把「当前进度 + 必须记得」注进 system prompt——不写会话、不进交流框、不触发回复。
+
+- **定时**：`timedInject`（默认关）/ `injectIntervalMs`（默认 30 分钟，最小 30 秒）
+- **手动**：面板「📥 注入一次」按钮 + `POST /dsh-context-switch/api/inject`
+- **内容**：最新的 NOW 卡正文（每次注入重新读，不缓存）+ 从当前会话里捞的「约束/承诺/情绪」句子
+- **唤醒**：`injectWake`（默认 false）；true 时补一枪 `followup` 让模型立刻看到（会多一轮回复）
+
+### Changed
+
+注入走 `ctx.systemPrompt` 而不是 `agent.inject()`：后者会进会话消息，UI 直接把它渲染在交流框里
+（实测两次，`messages[N]: missing field role` 也踩过——`agent.inject()` / `followup()` 的签名都要求完整 `UserMessage`）。
+
 ## [1.2.4] — 2026-12-04
 
 ### Added
